@@ -53,7 +53,7 @@ jobs:
       - name: Fuzz each source frontend independently
         shell: bash
         run: |
-          for target in frontend_ruby frontend_php frontend_perl; do
+          for target in frontend-ruby frontend-php frontend-perl; do
             cargo +nightly-2026-08-01 fuzz run "$target" \
               fuzz/corpus/frontend -- -max_total_time=60 -timeout=10
           done
