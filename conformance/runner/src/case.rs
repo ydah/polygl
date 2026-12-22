@@ -215,6 +215,32 @@ mod tests {
     }
 
     #[test]
+    fn manifest_requires_each_case_to_declare_layers_and_languages() {
+        let temporary = tempfile::tempdir().unwrap();
+        for (layers, languages) in [("[]", r#"["ruby"]"#), (r#"["l2-hir-snapshot"]"#, "[]")] {
+            fs::write(
+                temporary.path().join("cases.json"),
+                format!(
+                    r#"[{{
+                        "id": "incomplete-case",
+                        "layers": {layers},
+                        "languages": {languages},
+                        "required_features": ["core-v1"],
+                        "browser": false
+                    }}]"#
+                ),
+            )
+            .unwrap();
+
+            let error = load_manifest(temporary.path()).unwrap_err().to_string();
+            assert!(
+                error.contains("must declare at least one layer and language"),
+                "{error}"
+            );
+        }
+    }
+
+    #[test]
     fn manifest_requires_coverage_for_every_feature_tag() {
         let temporary = tempfile::tempdir().unwrap();
         fs::write(
