@@ -8,7 +8,7 @@ use polygl_builtins::BuiltinTable;
 use polygl_hir::dump;
 use polygl_span::{SourceFile, SourceId};
 
-use crate::PhpAdapter;
+use crate::{PhpAdapter, parser_diagnostic_span};
 
 fn lower(source: &str) -> Result<polygl_hir::Module, polygl_span::Diagnostics> {
     let source = SourceFile::new(SourceId::new(1), "main.php", source);
@@ -56,6 +56,23 @@ fn parser_reports_a_source_spanned_error() {
     ));
     assert_eq!(error.span().start_offset(), 22);
     assert_eq!(error.span().end_offset(), 23);
+}
+
+#[test]
+fn parser_diagnostic_spans_preserve_source_byte_boundaries() {
+    let source = SourceFile::new(SourceId::new(1), "main.php", "a😀é");
+
+    for (start, end, expected) in [
+        (1, 5, 1..5),
+        (5, 8, 5..7),
+        (7, 8, 7..7),
+        (2, 6, 1..7),
+        (5, 1, 5..5),
+    ] {
+        let span = parser_diagnostic_span(&source, start, end);
+        assert_eq!(span.range(), expected);
+        assert_eq!(span.source(), source.id());
+    }
 }
 
 #[test]
