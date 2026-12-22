@@ -235,6 +235,10 @@ mod tests {
         let root = conformance_root();
         let cases = load_manifest(&root).unwrap();
         assert_eq!(
+            select_manifest_cases(&cases).unwrap(),
+            cases.iter().collect::<Vec<_>>()
+        );
+        assert_eq!(
             cases
                 .iter()
                 .filter(|case| case.layers.contains(&ConformanceLayer::L1Render))

@@ -1,6 +1,11 @@
 [workspace]
 members = ["crates/*", "conformance/runner", "xtask"]
-exclude = ["spikes/*"]
+exclude = [
+    "spikes/perl-parser",
+    "spikes/php-parser",
+    "spikes/ruby-prism",
+    "spikes/type-inference",
+]
 resolver = "3"
 
 [workspace.package]

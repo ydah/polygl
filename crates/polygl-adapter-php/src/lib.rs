@@ -13,7 +13,7 @@ use mago_span::HasSpan;
 use mago_syntax::parser::parse_file_content;
 use polygl_adapter_api::{FeatureTag, LanguageAdapter, LowerCtx};
 use polygl_hir::Module;
-use polygl_span::{Diagnostic, Diagnostics, Severity, SourceFile};
+use polygl_span::{Diagnostic, Diagnostics, Severity, SourceFile, Span};
 
 use crate::lowerer::Lowerer;
 
@@ -52,9 +52,11 @@ impl LanguageAdapter for PhpAdapter {
         let program = parse_file_content(&arena, FileId::zero(), source.text().as_bytes());
         let mut diagnostics = Diagnostics::new();
         for error in program.errors {
-            let span = source
-                .span(error.start_offset() as usize, error.end_offset() as usize)
-                .expect("Mago diagnostics must use source byte boundaries");
+            let span = parser_diagnostic_span(
+                source,
+                error.start_offset() as usize,
+                error.end_offset() as usize,
+            );
             diagnostics.push(Diagnostic::new(
                 Severity::Error,
                 "E0100",
@@ -72,6 +74,16 @@ impl LanguageAdapter for PhpAdapter {
     fn capabilities(&self) -> &'static [FeatureTag] {
         CAPABILITIES
     }
+}
+
+fn parser_diagnostic_span(source: &SourceFile, start: usize, end: usize) -> Span {
+    // Mago's error ranges can extend past EOF or bisect UTF-8 characters.
+    let text = source.text();
+    let start = text.floor_char_boundary(start);
+    let end = text.ceil_char_boundary(end).max(start);
+    source
+        .span(start, end)
+        .expect("normalized diagnostic offsets are valid")
 }
 
 #[cfg(test)]
